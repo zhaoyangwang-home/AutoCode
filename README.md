@@ -1,26 +1,68 @@
 # AutoCode
 
-**AutoCode is an open-source mini SWE agent that works with you in the terminal.** Give it a software task in plain language, and it can explore a codebase, make changes, and run commands using a configurable language model and toolset.
+**AutoCode is a mini software engineering agent that works in your terminal.** Give it a coding task in plain language, and it can inspect a codebase, use tools, and run commands with configurable approval controls.
 
-## What AutoCode can do
+## Features
 
-- Read, search, and navigate project files.
-- Create and edit files, and run shell commands in the configured working directory.
-- Use web search and fetching tools, along with built-in memory and task tracking.
-- Delegate focused tasks to specialized subagents.
-- Connect to tools from configured Model Context Protocol (MCP) servers and load project-specific tools.
-- Manage long conversations with context compression and detect repetitive tool-use loops.
+- Read, search, create, and edit project files; run shell commands.
+- Use web search and fetch tools, memory, and task tracking.
+- Delegate focused work to subagents, including codebase investigation and code review.
+- Connect to Model Context Protocol (MCP) servers and discover project-specific tools.
+- Manage conversation context, detect loops, and save sessions.
+- Configure approval policies for tool actions.
 
-AutoCode streams responses and displays tool activity in its terminal interface. Configurable approval policies let you require confirmation for actions such as file changes and command execution.
+## Requirements
 
-## How it works
+- Python 3.10 or newer.
+- An API key for the model provider. Set `BASE_URL` if you use an API-compatible endpoint that requires it.
 
-AutoCode runs an agent loop: it sends the conversation and available tool descriptions to a language model, receives a response or a tool request, runs approved tools, and shares their results with the model. This continues until the task is complete or the configured turn limit is reached.
+## Installation
 
-The project is organized into components for the agent and sessions, language-model client, tools, context and memory, configuration, safety and approvals, optional hooks, and terminal UI. Built-in tools, project tools, subagents, and MCP integrations use the same tool workflow.
+Clone the repository and enter its directory, then create and activate a virtual environment:
 
-## Configuration
+```bash
+git clone https://github.com/zhaoyangwang-research/AutoCode.git
+cd AutoCode
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
 
-AutoCode reads model and agent settings from configuration and requires an `API_KEY` environment variable. Set `BASE_URL` when using an API-compatible endpoint. Project-specific settings and instructions can be placed under `.ai-agent/`. The selected working directory determines which project AutoCode can access.
+Set your model provider's API key in the environment. Do not commit API keys to the repository.
+
+```bash
+export API_KEY="your-api-key"
+# Optional: set this for an API-compatible endpoint
+export BASE_URL="https://your-provider.example/v1"
+```
+
+## Quick start
+
+Start an interactive session in the current directory:
+
+```bash
+python main.py
+```
+
+Or send a one-shot task and select a project directory:
+
+```bash
+python main.py --cwd /path/to/project "Explain how this codebase is organized"
+```
+
+Use `/help` in an interactive session to see available commands. Project-specific configuration and instructions can be placed in `.ai-agent/`.
+
+## Architecture
+
+AutoCode runs an agent loop: it sends the conversation and available tool descriptions to a language model, handles the model's response, executes requested tools, and returns tool results to the model until the task is complete or the turn limit is reached.
+
+- `agent/` — agent loop, session lifecycle, events, and persistence.
+- `client/` — language model API client and response handling.
+- `tools/` — built-in tools, tool registry, subagents, and MCP connections.
+- `context/` — conversation context, compaction, and loop detection.
+- `config/`, `safety/`, and `hooks/` — configuration, approvals, and lifecycle hooks.
+- `ui/` — terminal interface.
+
+## License
 
 AutoCode is licensed under the MIT License.
