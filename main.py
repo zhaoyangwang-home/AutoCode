@@ -1,6 +1,4 @@
 import asyncio
-from client.llm_client import LLMClient
-import asyncio
 import sys
 import click
 from pathlib import Path
@@ -9,7 +7,6 @@ from agent.events import AgentEventType
 from agent.persistence import PersistenceManager, SessionSnapshot
 from agent.session import Session
 from ui.tui import TUI, get_console
-from typing import Any
 from config.config import ApprovalPolicy, Config
 from config.loader import load_config
 
@@ -120,14 +117,48 @@ class CLI:
 
         return final_response 
 
-    async def _handle_command(self, command: str) -> bool:
-        cmd = command.lower().strip()
-        parts = cmd.split(maxsplit=1)
-        cmd_name = parts[0]
-        cmd_args = parts[1] if len(parts) > 1 else ""
-        if cmd_name == "/exit" or cmd_name == "quit":
-            return False
-        elif cmd_name == "/help":
+    def _create_session_snapshot(self) -> SessionSnapshot:
+        session = self.agent.session
+        return SessionSnapshot(
+            session_id=session.session_id,
+            created_at=session.created_at,
+            updated_at=session.updated_at,
+            turn_count=session.turn_count,
+            messages=session.context_manager.get_messages(),
+            total_usage=session.context_manager.total_usage,
+        )
+
+    async def _restore_session(self, snapshot: SessionSnapshot) -> Session:
+        session = Session(config=self.config)
+        await session.initialize()
+        session.session_id = snapshot.session_id
+        session.created_at = snapshot.created_at
+        session.updated_at = snapshot.updated_at
+        session.turn_count = snapshot.turn_count
+        session.context_manager.total_usage = snapshot.total_usage
+
+        for msg in snapshot.messages:
+            if msg.get("role") == "system":
+                continue
+            elif msg["role"] == "user":
+                session.context_manager.add_user_message(msg.get("content", ""))
+            elif msg["role"] == "assistant":
+                session.context_manager.add_assistant_message(
+                    msg.get("content", ""), msg.get("tool_calls")
+                )
+            elif msg["role"] == "tool":
+                session.context_manager.add_tool_result(
+                    msg.get("tool_call_id", ""), msg.get("content", "")
+                )
+
+        await self.agent.session.client.close()
+        await self.agent.session.mcp_manager.shutdown()
+        session.approval_manager.confirmation_callback = self.tui.handle_confirmation
+        self.agent.session = session
+        return session
+
+    def _handle_display_command(self, cmd_name: str) -> bool:
+        if cmd_name == "/help":
             self.tui.show_help()
         elif cmd_name == "/clear":
             self.agent.session.context_manager.clear()
@@ -141,7 +172,32 @@ class CLI:
             console.print(f" Working Dir: {self.config.cwd}")
             console.print(f" Max Turns: {self.config.max_turns}")
             console.print(f" Hooks Enables: {self.config.hooks_enabled}")
-        elif cmd_name == "/model":
+        elif cmd_name == "/stats":
+            stats = self.agent.session.get_stats()
+            console.print("\n[bold]Session Statistics [\bold]")
+            for key, value in stats.items():
+                console.print(f"{key}: {value}")
+        elif cmd_name == "/tools":
+            tools = self.agent.session.tool_registry.get_tools()
+            console.print(f"\n[bold]Available tools ({len(tools)}) [/bold]")
+            for tool in tools:
+                console.print(f" • {tool.name}")
+        elif cmd_name == "/mcp":
+            mcp_servers = self.agent.session.mcp_manager.get_all_servers()
+            console.print(f"\n[bold]MCP Servers tools ({len(mcp_servers)}) [\bold]")
+            for server in mcp_servers:
+                status = server["status"]
+                status_color = "green" if status == "connected" else "red"
+                console.print(
+                    f" • {server['name']}: [{status_color}]{status}[/{status_color}] ({server['tools']} tools)"
+                )
+        else:
+            return False
+
+        return True
+
+    def _handle_settings_command(self, cmd_name: str, cmd_args: str) -> bool:
+        if cmd_name == "/model":
             if cmd_args:
                 self.config.model.name = cmd_args
                 console.print(f"[success] Model changed to: {cmd_args} [/success]")
@@ -165,150 +221,78 @@ class CLI:
                     )
             else:
                 console.print(f"Current approval policy: {self.config.approval.value}")
-        elif cmd_name == "/stats":
-            stats = self.agent.session.get_stats()
-            console.print("\n[bold]Session Statistics [\bold]")
-            for key, value in stats.items():
-                console.print(f"{key}: {value}")
-        elif cmd_name == "/tools":
-            tools = self.agent.session.tool_registry.get_tools()
-            console.print(f"\n[bold]Available tools ({len(tools)}) [/bold]")
-            for tool in tools:
-                console.print(f" • {tool.name}")
-        elif cmd_name == "/mcp":
-            mcp_servers = self.agent.session.mcp_manager.get_all_servers()
-            console.print(f"\n[bold]MCP Servers tools ({len(mcp_servers)}) [\bold]")
-            for server in mcp_servers:
-                status = server["status"]
-                status_color = "green" if status == "connected" else "red"
-                console.print(
-                    f" • {server['name']}: [{status_color}]{status}[/{status_color}] ({server['tools']} tools)"
-                )
-        elif cmd_name == "/save":
+        else:
+            return False
+
+        return True
+
+    async def _handle_session_command(self, cmd_name: str, cmd_args: str) -> bool:
+        if cmd_name == "/save":
             persistence_manager = PersistenceManager()
-            # persistence_manager.list_sessions
-            session_snapshot = SessionSnapshot(
-                session_id = self.agent.session.session_id,
-                created_at= self.agent.session.created_at, 
-                updated_at = self.agent.session.updated_at,
-                turn_count = self.agent.session.turn_count,
-                messages = self.agent.session.context_manager.get_messages(),
-                total_usage = self.agent.session.context_manager.total_usage,
-            )
-            persistence_manager.save_session(session_snapshot)
+            persistence_manager.save_session(self._create_session_snapshot())
             console.print(
                 f"[success]Session saved: {self.agent.session.session_id}[/success]"
             )
         elif cmd_name == "/sessions":
             persistence_manager = PersistenceManager()
             sessions = persistence_manager.list_sessions()
-            console.print(f"\n[bold]Saved Sessions[/bold]")
-            for s in sessions:
+            console.print("\n[bold]Saved Sessions[/bold]")
+            for session in sessions:
                 console.print(
-                    f" • {s['session_id']} (turns: {s['turn_count']}, updated: {s['updated_at']})"
+                    f" • {session['session_id']} (turns: {session['turn_count']}, updated: {session['updated_at']})"
                 )
         elif cmd_name == "/resume":
             if not cmd_args:
-                console.print(f"[error]Usage: /resume <session_id> [/error]")
+                console.print("[error]Usage: /resume <session_id> [/error]")
             else:
                 persistence_manager = PersistenceManager()
                 snapshot = persistence_manager.load_session(cmd_args)
                 if not snapshot:
-                    console.print(f"[error]Session does not exist [/error]")
+                    console.print("[error]Session does not exist [/error]")
                 else:
-                    session = Session(
-                        config = self.config, 
-                    )
-                    await session.initialize()
-                    session.session_id = snapshot.session_id
-                    session.created_at = snapshot.created_at
-                    session.updated_at = snapshot.updated_at
-                    session.turn_count = snapshot.turn_count
-                    session.context_manager.total_usage = snapshot.total_usage
-
-                    for msg in snapshot.messages:
-                        if msg.get("role") == "system":
-                            continue
-                        elif msg["role"] == "user":
-                            session.context_manager.add_user_message(
-                                msg.get('content', "" )
-                            )
-                        elif msg["role"] == 'assistant':
-                            session.context_manager.add_assistant_message(
-                                msg.get('content', ""),
-                                msg.get("tool_calls")
-                            )
-                        elif msg["role"] == "tool":
-                            session.context_manager.add_tool_result(
-                                msg.get('tool_call_id', ""), 
-                                msg.get('content', "")
-                            )
-
-                    await self.agent.session.client.close()
-                    await self.agent.session.mcp_manager.shutdown()  
-
-                    session.approval_manager.confirmation_callback = (
-                        self.tui.handle_confirmation
-                    )
-                    self.agent.session = session
+                    session = await self._restore_session(snapshot)
                     console.print(
                         f"[success]Resumed session: {session.session_id}[/success]"
                     )
         elif cmd_name == "/checkpoint":
             persistence_manager = PersistenceManager()
-            session_snapshot = SessionSnapshot(
-                session_id = self.agent.session.session_id,
-                created_at= self.agent.session.created_at, 
-                updated_at = self.agent.session.updated_at,
-                turn_count = self.agent.session.turn_count,
-                messages = self.agent.session.context_manager.get_messages(),
-                total_usage = self.agent.session.context_manager.total_usage,
+            checkpoint_id = persistence_manager.save_checkpoint(
+                self._create_session_snapshot()
             )
-
-            checkpoint_id = persistence_manager.save_checkpoint(session_snapshot)
-            console.print(
-                f"[success]Checkpoint creatd: {checkpoint_id}[/success]")
+            console.print(f"[success]Checkpoint creatd: {checkpoint_id}[/success]")
         elif cmd_name == "/restore":
             if not cmd_args:
-                console.print(f"[error]Usage: /restore <checkpoint_id> [/error]")
+                console.print("[error]Usage: /restore <checkpoint_id> [/error]")
             else:
                 persistence_manager = PersistenceManager()
                 snapshot = persistence_manager.load_checkpoint(cmd_args)
                 if not snapshot:
-                    console.print(f"[error]Checkpoint does not exist [/error]")
+                    console.print("[error]Checkpoint does not exist [/error]")
                 else:
-                    session = Session(
-                        config = self.config, 
+                    session = await self._restore_session(snapshot)
+                    console.print(
+                        f"[success]Resumed session: {session.session_id}, checkpoint: {cmd_args}[/success]"
                     )
-                    await session.initialize()
-                    session.session_id = snapshot.session_id
-                    session.created_at = snapshot.created_at
-                    session.updated_at = snapshot.updated_at
-                    session.turn_count = snapshot.turn_count
-                    session.context_manager.total_usage = snapshot.total_usage
+        else:
+            return False
 
-                    for msg in snapshot.messages:
-                        if msg.get('role') == 'system':
-                            continue
-                        elif msg['role'] == 'user':
-                            session.context_manager.add_user_message(msg.get('content', ''))
-                        elif msg['role'] == 'assistant':
-                            session.context_manager.add_assistant_message(msg.get('content', ''), msg.get('tool_calls'))
-                        elif msg['role'] == 'tool':
-                            session.context_manager.add_tool_result(msg.get('tool_call_id', ''), msg.get('content', ""))
+        return True
 
-                    await self.agent.session.client.close()
-                    await self.agent.session.mcp_manager.shutdown()    
+    async def _handle_command(self, command: str) -> bool:
+        parts = command.lower().strip().split(maxsplit=1)
+        cmd_name = parts[0]
+        cmd_args = parts[1] if len(parts) > 1 else ""
 
-                    session.approval_manager.confirmation_callback = (
-                        self.tui.handle_confirmation
-                    )
-                    self.agent.session = session
-                    console.print(f"[success] Resumed session: {session.session_id}, checkpoint: {cmd_args}[/success]")
+        if cmd_name in {"/exit", "quit"}:
+            return False
+        if self._handle_display_command(cmd_name):
+            return True
+        if self._handle_settings_command(cmd_name, cmd_args):
+            return True
+        if await self._handle_session_command(cmd_name, cmd_args):
+            return True
 
-        else: 
-            console.print(f"[error]Unknon command: {command}[/error]")
-
+        console.print(f"[error]Unknon command: {command}[/error]")
         return True
 
 @click.command()
@@ -341,11 +325,6 @@ def main(
 
     cli = CLI(config)
     
-    # client = LLMClient()
-    # messages = [
-    #     {"role": "user", "content": prompt},
-    # ]
-
     if prompt:
         result = asyncio.run(cli.run_single(prompt))
         if result is None:
