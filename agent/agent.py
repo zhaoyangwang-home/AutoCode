@@ -1,15 +1,12 @@
 from __future__ import annotations
 import json
-from typing import AsyncGenerator, Awaitable, Callable
+from typing import AsyncGenerator, Callable
 from agent.events import AgentEvent, AgentEventType
 from agent.session import Session
 from client.response import TokenUsage, ToolCall, ToolResultMessage, StreamEventType
 from prompts.system import create_loop_breaker_prompt
 from tools.base import ToolConfirmation
 
-from client.llm_client import LLMClient
-from context.manager import ContextManager
-from tools.registry import create_default_registry
 from config.config import Config
 
 
@@ -23,7 +20,7 @@ class Agent:
         self.session: Session | None = Session(self.config)
         self.session.approval_manager.confirmation_callback = confirmation_callback
 
-    async def run(self, message: str):
+    async def run(self, message: str) -> AsyncGenerator[AgentEvent, None]:
         await self.session.hook_system.trigger_before_agent(message)
         yield AgentEvent.agent_start(message)
 
@@ -40,7 +37,7 @@ class Agent:
         await self.session.hook_system.trigger_after_agent(message, final_response)
         yield AgentEvent.agent_end(final_response)
 
-    async def _agentic_loop(self)-> AsyncGenerator[AgentEvent, None]:
+    async def _agentic_loop(self) -> AsyncGenerator[AgentEvent, None]:
         max_turns = self.config.max_turns
 
         for turn_num in range(max_turns):
@@ -86,23 +83,19 @@ class Agent:
                 elif event.type == StreamEventType.MESSAGE_COMPLETE:
                     usage =  event.usage
                     
+            serialized_tool_calls = [
+                {
+                    "id": tool_call.call_id,
+                    "type": "function",
+                    "function": {
+                        "name": tool_call.name,
+                        "arguments": json.dumps(tool_call.arguments),
+                    },
+                }
+                for tool_call in tool_calls
+            ] or None
             self.session.context_manager.add_assistant_message(
-                response_text or None,
-                (    
-                    [
-                        {
-                            "id": tc.call_id,
-                            "type": "function",
-                            "function": {
-                                "name": tc.name,
-                                "arguments": json.dumps(tc.arguments),
-                            },
-                        }
-                        for tc in tool_calls
-                    ]
-                    if tool_calls
-                    else None
-                ),
+                response_text or None, serialized_tool_calls
             )
 
             if response_text:
