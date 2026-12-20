@@ -2,6 +2,14 @@
 
 **AutoCode is a mini software engineering agent that works in your terminal.** Give it a coding task in plain language, and it can inspect a codebase, use tools, and run commands with configurable approval controls.
 
+## Small demo: Holiday greetings
+
+This project also includes a small, standalone holiday greeting card demo in [`holiday-card.html`](holiday-card.html). Open the file in a web browser and click **Next Greeting** to cycle through five seasonal messages. The greetings also change automatically every 10 seconds. The demo uses plain HTML, CSS, and JavaScript, so it needs no setup or dependencies.
+
+### Prompt
+
+> Create holiday-card.html beside main.py. Make a simple interactive card with a button that cycles through five warm, inclusive seasonal greetings. Briefly announce each step before using a tool, then verify the file was created. Change no other files.
+
 ## Features
 
 - Read, search, create, and edit project files; run shell commands.
