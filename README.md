@@ -21,24 +21,31 @@
 Clone the repository and enter its directory, then create and activate a virtual environment:
 
 ```bash
-git clone https://github.com/zhaoyangwang-research/AutoCode.git
+git clone https://github.com/zhaoyangwang-home/AutoCode.git
 cd AutoCode
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Set your model provider's API key in the environment. Do not commit API keys to the repository.
+## Configure an API key
+
+AutoCode uses an OpenAI-compatible API. You need an API key from a supported provider. For example, to use OpenRouter:
+
+1. Create an account at [OpenRouter](https://openrouter.ai/).
+2. Open [Keys](https://openrouter.ai/settings/keys) in the dashboard and create an API key.
+3. After activating `.venv`, set the key and OpenRouter API endpoint in the same terminal. Replace the example key with your own. Keep this terminal open when you start AutoCode; these environment variables apply to this terminal session.
 
 ```bash
-export API_KEY="your-api-key"
-# Optional: set this for an API-compatible endpoint
-export BASE_URL="https://your-provider.example/v1"
+export API_KEY="sk-or-your-key-here"
+export BASE_URL="https://openrouter.ai/api/v1"
 ```
+
+Keep your key private. Do not paste it into source code, commit it to Git, or share it in screenshots. OpenRouter usage may cost money; check the model's pricing and your account limits before making requests. Choose a model available on OpenRouter and set its ID in `.ai-agent/config.toml` under `[model] name`.
 
 ## Quick start
 
-Start an interactive session in the current directory:
+After setting `API_KEY` (and `BASE_URL` when using OpenRouter) in the terminal as described above, start an interactive session from the project directory:
 
 ```bash
 python main.py
