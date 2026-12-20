@@ -1,6 +1,6 @@
 hooks_enabled = true
 [model]
-name = "recursive/flint-v1.1:free"
+name = "deepseek/deepseek-v3.2"
 temperature = 0 
 max_output_tokens = 7000
 

@@ -47,11 +47,11 @@ Keep your key private. Do not paste it into source code, commit it to Git, or sh
 
 Browse the [OpenRouter model catalog](https://openrouter.ai/models) and choose a model that supports tool calling, which AutoCode needs to use its tools. Check its price and context limits before selecting it. Model IDs use the provider/model format shown in the catalog.
 
-Edit the existing `[model]` section in `.ai-agent/config.toml`. For example, this selects OpenAI GPT-5.4 Mini through OpenRouter:
+Edit the existing `[model]` section in `.ai-agent/config.toml`. For example, this selects DeepSeek V3.2 through OpenRouter:
 
 ```toml
 [model]
-name = "openai/gpt-5.4-mini"
+name = "deepseek/deepseek-v3.2"
 temperature = 0
 max_output_tokens = 4096
 ```
