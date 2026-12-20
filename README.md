@@ -4,7 +4,7 @@
 
 ## Small demo: Holiday greetings
 
-This project also includes a small, standalone holiday greeting card demo in [`holiday-card.html`](holiday-card.html). Open the file in a web browser and click **Next Greeting** to cycle through five seasonal messages. The greetings also change automatically every 10 seconds. The demo uses plain HTML, CSS, and JavaScript, so it needs no setup or dependencies.
+This project also includes a small, standalone holiday greeting card demo in [`holiday-card.html`](holiday-card.html). [View the live demo](https://zhaoyangwang-home.github.io/AutoCode/holiday-card.html), or open the file locally in a web browser. Click **Next Greeting** to cycle through five seasonal messages; greetings also change automatically every 10 seconds. The demo uses plain HTML, CSS, and JavaScript, so it needs no setup or dependencies.
 
 ### Prompt
 
