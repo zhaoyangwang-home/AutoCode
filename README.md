@@ -6,6 +6,10 @@
 
 This project also includes a small, standalone holiday greeting card demo in [`holiday-card.html`](holiday-card.html). [View the live demo](https://zhaoyangwang-home.github.io/AutoCode/holiday-card.html), or open the file locally in a web browser. Click **Next Greeting** to cycle through five seasonal messages; greetings also change automatically every 10 seconds. The demo uses plain HTML, CSS, and JavaScript, so it needs no setup or dependencies.
 
+### Video demo
+
+[Open the holiday demo video](agent_holiday.mov) from the repository.
+
 ### Prompt
 
 > Create holiday-card.html beside main.py. Make a simple interactive card with a button that cycles through five warm, inclusive seasonal greetings. Briefly announce each step before using a tool, then verify the file was created. Change no other files.
