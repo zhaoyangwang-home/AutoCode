@@ -43,6 +43,21 @@ export BASE_URL="https://openrouter.ai/api/v1"
 
 Keep your key private. Do not paste it into source code, commit it to Git, or share it in screenshots. OpenRouter usage may cost money; check the model's pricing and your account limits before making requests. Choose a model available on OpenRouter and set its ID in `.ai-agent/config.toml` under `[model] name`.
 
+## Choose and configure a model
+
+Browse the [OpenRouter model catalog](https://openrouter.ai/models) and choose a model that supports tool calling, which AutoCode needs to use its tools. Check its price and context limits before selecting it. Model IDs use the provider/model format shown in the catalog.
+
+Edit the existing `[model]` section in `.ai-agent/config.toml`. For example, this selects OpenAI GPT-5.4 Mini through OpenRouter:
+
+```toml
+[model]
+name = "openai/gpt-5.4-mini"
+temperature = 0
+max_output_tokens = 4096
+```
+
+Replace `name` with the exact ID of another compatible model to switch models. `max_output_tokens` limits how long a response can be; larger values can increase the maximum cost of a request. Keep the `API_KEY` and `BASE_URL` environment variables set in the same terminal when you run AutoCode.
+
 ## Quick start
 
 After setting `API_KEY` (and `BASE_URL` when using OpenRouter) in the terminal as described above, start an interactive session from the project directory:
