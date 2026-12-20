@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Holiday Greetings Card</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .card {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        h1 {
+            color: #b21f1f;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .greeting-container {
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            border: 2px solid #dee2e6;
+        }
+        
+        .greeting {
+            font-size: 1.8rem;
+            color: #1a2a6c;
+            font-weight: 600;
+            line-height: 1.4;
+            transition: opacity 0.5s ease;
+        }
+        
+        .greeting.fade {
+            opacity: 0;
+        }
+        
+        .button-container {
+            margin-top: 30px;
+        }
+        
+        .greet-button {
+            background: linear-gradient(135deg, #b21f1f, #fdbb2d);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            letter-spacing: 1px;
+            box-shadow: 0 5px 15px rgba(178, 31, 31, 0.3);
+        }
+        
+        .greet-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(178, 31, 31, 0.4);
+        }
+        
+        .greet-button:active {
+            transform: scale(0.98);
+        }
+        
+        .counter {
+            margin-top: 20px;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            color: #6c757d;
+            font-size: 0.9rem;
+            border-top: 1px solid #dee2e6;
+            padding-top: 20px;
+        }
+        
+        @media (max-width: 600px) {
+            .card {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .greeting {
+                font-size: 1.5rem;
+            }
+            
+            .greet-button {
+                padding: 12px 30px;
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🎄 Holiday Greetings 🕎</h1>
+        
+        <div class="greeting-container">
+            <div id="greeting" class="greeting">
+                Wishing you warmth and joy this holiday season!
+            </div>
+        </div>
+        
+        <div class="button-container">
+            <button id="greetButton" class="greet-button">
+                Next Greeting
+            </button>
+        </div>
+        
+        <div class="counter">
+            Greeting <span id="counter">1</span> of 5
+        </div>
+        
+        <div class="footer">
+            <p>Share the warmth and joy with everyone around you!</p>
+        </div>
+    </div>
+
+    <script>
+        // Array of warm, inclusive seasonal greetings
+        const greetings = [
+            "Wishing you warmth and joy this holiday season!",
+            "May your days be filled with peace and laughter!",
+            "Sending you light and love during this special time!",
+            "May the spirit of togetherness brighten your celebrations!",
+            "Wishing you comfort, joy, and cherished moments with loved ones!"
+        ];
+        
+        let currentIndex = 0;
+        const greetingElement = document.getElementById('greeting');
+        const counterElement = document.getElementById('counter');
+        const buttonElement = document.getElementById('greetButton');
+        
+        // Function to update the greeting with fade animation
+        function updateGreeting() {
+            // Add fade-out effect
+            greetingElement.classList.add('fade');
+            
+            // Wait for fade-out, then update text and fade back in
+            setTimeout(() => {
+                greetingElement.textContent = greetings[currentIndex];
+                counterElement.textContent = currentIndex + 1;
+                greetingElement.classList.remove('fade');
+            }, 300);
+        }
+        
+        // Event listener for the button
+        buttonElement.addEventListener('click', () => {
+            currentIndex = (currentIndex + 1) % greetings.length;
+            updateGreeting();
+        });
+        
+        // Optional: Auto-cycle greetings every 10 seconds
+        setInterval(() => {
+            currentIndex = (currentIndex + 1) % greetings.length;
+            updateGreeting();
+        }, 10000);
+        
+        // Initialize
+        updateGreeting();
+    </script>
+</body>
+</html>
