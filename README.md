@@ -90,12 +90,43 @@ Use `/help` in an interactive session to see available commands. Project-specifi
 
 AutoCode runs an agent loop: it sends the conversation and available tool descriptions to a language model, handles the model's response, executes requested tools, and returns tool results to the model until the task is complete or the turn limit is reached.
 
-- `agent/` — agent loop, session lifecycle, events, and persistence.
-- `client/` — language model API client and response handling.
-- `tools/` — built-in tools, tool registry, subagents, and MCP connections.
-- `context/` — conversation context, compaction, and loop detection.
-- `config/`, `safety/`, and `hooks/` — configuration, approvals, and lifecycle hooks.
+### Repository layout
+
+- `agent/` — agent loop, session setup, events, and persistence.
+- `client/` — language model API client and streamed response parsing.
+- `tools/` — tool interface, registry, built-in tools, subagents, custom-tool discovery, and MCP integration.
+- `context/` — conversation history, compaction, and loop detection.
+- `config/` — model, project, and server configuration loading.
+- `safety/` — approval policies and command safety checks.
+- `hooks/` — lifecycle hooks that can run around agent and tool actions.
 - `ui/` — terminal interface.
+- `scripts/` and `test_hooks.py` — utility and hook test scripts.
+- `holiday-card.html` and `agent_holiday.mov` — standalone demo assets.
+
+### Available tools
+
+The default registry includes these built-in tools:
+
+| Tool | Description |
+| --- | --- |
+| `read_file` | Read text files, with optional line offsets and limits. |
+| `write_file` | Create or replace a file. |
+| `edit` | Replace exact text in a file or create a new file. |
+| `shell` | Run shell commands, scripts, and CLI tools. |
+| `list_dir` | List the contents of a directory. |
+| `glob` | Find files matching a glob pattern, including recursive patterns. |
+| `grep` | Search file contents with a regular expression. |
+| `web_search` | Search the web and return result titles, URLs, and snippets. |
+| `web_fetch` | Fetch a URL and return its response body as text. |
+| `todos` | Add, complete, list, and clear tasks for the current session. |
+| `memory` | Store, retrieve, list, and clear persistent notes. |
+
+AutoCode also registers two focused subagent tools:
+
+- `subagent_codebase_investigator` — investigates the codebase to answer structure and implementation questions.
+- `subagent_code_reviewer` — reviews code for bugs, security issues, and improvement opportunities.
+
+Additional tools can come from configured [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers. Project-specific Python tools are discovered from `.ai-agent/tools/` in the project directory or the user configuration directory. The tools available in a session can be restricted with `allowed_tools` in configuration.
 
 ## License
 
